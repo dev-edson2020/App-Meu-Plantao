@@ -206,3 +206,8 @@
 @media (max-width: 440px) { .home-screen { padding-inline: 12px; } .hours-panel .small-stat { flex-direction: row; align-items: center; } .hours-panel .small-stat > div { text-align: left; } .hours-panel .stat-icon { width: 30px; height: 30px; flex-basis: 30px; } }
 @media (max-width: 350px) { .hours-panel .small-stat { flex-direction: column; align-items: flex-start; } }
 @media (min-width: 700px) { .home-screen { width: min(100%, 720px); margin-inline: auto; padding: 16px 20px 22px; } }
+
+/* Centraliza somente o número de plantões no resumo mensal. */
+.hours-panel .small-stat:not(.stat-hours) > div > strong {
+  text-align: center;
+}
