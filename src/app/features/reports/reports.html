@@ -29,7 +29,7 @@
 
   <div class="report-actions">
     <button type="button" class="button-primary report-action" [disabled]="!vm.visibleRecords().length || preparingPrint() || preparingPdf()" (click)="openOptions('print')">
-      <svg lucidePrinter class="ui-icon" aria-hidden="true"></svg><span>Imprimir Relat?rio</span>
+      <svg lucidePrinter class="ui-icon" aria-hidden="true"></svg><span>Imprimir Relat&#243;rio</span>
     </button>
     <button type="button" class="report-action report-share" [disabled]="!vm.visibleRecords().length || preparingPrint() || preparingPdf()" (click)="openOptions('share')">
       <img src="whatsapp.svg" class="ui-icon" alt="" aria-hidden="true" /><span>Enviar pelo WhatsApp</span>
@@ -38,9 +38,9 @@
   @if (actionOptions()) {
     <div class="report-dialog-backdrop" (click)="closeOptions()">
       <div class="pdf-options" role="dialog" aria-modal="true" aria-labelledby="report-options-title" [attr.aria-busy]="preparingPdf()" (click)="$event.stopPropagation()" (keydown.escape)="closeOptions()">
-        <p id="report-options-title">Escolha o tipo de relat?rio</p>
+        <p id="report-options-title">Escolha o tipo de relat&#243;rio</p>
         @if (!preparedPdf()) {
-          <button type="button" [disabled]="preparingPdf()" (click)="selectReport(false)">Relat?rio resumido</button>
+          <button type="button" [disabled]="preparingPdf()" (click)="selectReport(false)">Relat&#243;rio resumido</button>
           <button type="button" [disabled]="preparingPdf()" (click)="selectReport(true)">Relat?rio completo com fotografias</button>
         } @else {
           <button type="button" (click)="sharePdf()">Compartilhar PDF</button>
