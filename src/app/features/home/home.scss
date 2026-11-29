@@ -207,7 +207,17 @@
 @media (max-width: 350px) { .hours-panel .small-stat { flex-direction: column; align-items: flex-start; } }
 @media (min-width: 700px) { .home-screen { width: min(100%, 720px); margin-inline: auto; padding: 16px 20px 22px; } }
 
-/* Centraliza somente o número de plantões no resumo mensal. */
-.hours-panel .small-stat:not(.stat-hours) > div > strong {
+/* Alinhamento simétrico dos dois indicadores mensais. */
+.hours-panel .small-stat {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hours-panel .small-stat > div {
+  flex: 0 0 auto;
+  width: 100%;
+  text-align: center;
+}
+.hours-panel .small-stat strong {
   text-align: center;
 }
