@@ -139,7 +139,22 @@ export class RegisterComponent {
   void this.openCamera();
  }
 
- async save(): Promise<void> { this.photoError.set(''); if (!this.vm.capturedAt()) return; if (!this.vm.selectedPhoto) { this.photoError.set('Adicione uma fotografia para continuar.'); return; } await this.vm.saveRecord(); }
+ async save(): Promise<void> {
+  this.photoError.set('');
+  if (!this.vm.capturedAt()) return;
+  if (!this.vm.selectedPhoto) {
+   this.photoError.set('Adicione uma fotografia para continuar.');
+   return;
+  }
+
+  await this.vm.saveRecord();
+
+  // Após salvar com sucesso, a foto e o horário capturados são limpos pelo serviço.
+  // Volta à Home para mostrar o novo estado do atendimento, sem deixar a câmera vazia na tela.
+  if (!this.vm.capturedAt() && !this.vm.selectedPhoto && !this.vm.photoPreviewUrl) {
+   this.vm.go('home');
+  }
+ }
 
  private stopCamera(): void {
   if (this.cameraStream) {
