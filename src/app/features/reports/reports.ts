@@ -79,6 +79,153 @@ export class ReportsComponent implements OnDestroy {
   readonly preparingPrint = signal(false);
   readonly printMessage = signal('');
   readonly printSyncStates = signal<ReadonlyMap<string, ReportSyncState>>(new Map());
+  readonly actionOptions = signal<'print' | 'share' | null>(null);
+
+  openOptions(action: 'print' | 'share'): void {
+    this.preparedPdf.set(null);
+    this.pdfMessage.set('');
+    this.actionOptions.set(action);
+  }
+
+  closeOptions(): void {
+    if (!this.preparingPdf()) this.actionOptions.set(null);
+  }
+
+  selectReport(withPhotos: boolean): void {
+    if (this.actionOptions() === 'print') {
+      this.closeOptions();
+      void this.printReport(withPhotos);
+    } else {
+      void this.preparePdf(withPhotos);
+    }
+  }
+  readonly preparingPdf = signal(false);
+  readonly preparedPdf = signal<File | null>(null);
+  readonly pdfMessage = signal('');
+
+  changeReportMonth(offset: number): void {
+    this.preparedPdf.set(null);
+    this.pdfMessage.set('');
+    this.actionOptions.set(null);
+    this.vm.changeMonth(offset);
+  }
+
+  async preparePdf(withPhotos: boolean): Promise<void> {
+    if (this.preparingPdf() || !this.vm.visibleRecords().length) return;
+    this.preparingPdf.set(true);
+    this.preparedPdf.set(null);
+    this.pdfMessage.set('');
+    const month = this.vm.selectedMonth();
+    const year = this.vm.selectedYear();
+    try {
+      const { jsPDF } = await import('jspdf');
+      const operations = await this.readCurrentOperations(this.uniqueEventRecords());
+      this.refreshPrintSyncStates(this.uniqueEventRecords(), operations);
+      const pdf = new jsPDF();
+      const width = pdf.internal.pageSize.getWidth();
+      const bottom = pdf.internal.pageSize.getHeight() - 15;
+      let y = 16;
+      const line = (value: string, bold = false): void => {
+        pdf.setFont('helvetica', bold ? 'bold' : 'normal');
+        pdf.setFontSize(10);
+        const lines: string[] = pdf.splitTextToSize(value, width - 28);
+        for (const text of lines) {
+          if (y > bottom) { pdf.addPage(); y = 16; }
+          pdf.text(text, 14, y);
+          y += 5;
+        }
+      };
+      line('MEU PLANTÃO – RADIOLOGIA', true);
+      line('Demonstrativo de Plantões', true);
+      if (this.vm.profileName()) line(`Profissional: ${this.vm.profileName()}`);
+      if (this.vm.crtrValue()) line(`CRTR: ${this.vm.crtrDisplay()}`);
+      if (this.vm.workplaceValue()) line(`Local de trabalho: ${this.vm.workplaceValue()}`);
+      line(`Período: ${this.vm.monthLabel()} | Gerado em: ${this.generatedAt}`);
+      line(`Registros: ${this.vm.recordCount()} | Plantões: ${this.vm.reportPlantaoCount()} | Total de horas: ${this.vm.reportHours()}`, true);
+      y += 3;
+      let missing = 0;
+      for (const interval of this.reportIntervals()) {
+        line(`Data: ${this.vm.formatDate(interval.date)} | Duração: ${this.formatDuration(interval.durationMs)}`, true);
+        for (const [label, record] of [['Entrada', interval.entry], ['Saída', interval.exit]] as const) {
+          if (!record) { line(`${label}: ${label === 'Saída' ? 'Em aberto' : '—'}`); continue; }
+          line(`${label}: ${this.vm.formatDate(record.occurredAt)} às ${this.vm.formatTime(record.occurredAt)} | ${this.syncStatusLabel(record)}`);
+          if (record.reason) line(`Justificativa ${label.toLowerCase()}: ${record.reason}`);
+          if (withPhotos) {
+            const operation = operations.get(String(record.id));
+            try {
+              let blob = operation?.photoBlob instanceof Blob && operation.photoBlob.size ? operation.photoBlob : null;
+              if (!blob) {
+                let url = record.photoUrl ?? null;
+                if (record.photoPath && this.vm.offlineSync.online() && navigator.onLine) {
+                  try { url = await this.plantaoService.getPhotoUrl(record.photoPath) ?? url; } catch { /* use existing URL */ }
+                }
+                if (url) {
+                  const response = await fetch(url);
+                  if (!response.ok) throw new Error('Fotografia indisponível');
+                  blob = await response.blob();
+                }
+              }
+              if (!blob) throw new Error('Fotografia indisponível');
+              const bitmap = await createImageBitmap(blob);
+              try {
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+                canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                const context = canvas.getContext('2d');
+                if (!context) throw new Error('Imagem indisponível');
+                context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                const imageHeight = Math.min(55, 80 * canvas.height / canvas.width);
+                const imageWidth = imageHeight * canvas.width / canvas.height;
+                if (y + imageHeight > bottom) { pdf.addPage(); y = 16; }
+                pdf.addImage(canvas.toDataURL('image/jpeg', 0.82), 'JPEG', 14, y, imageWidth, imageHeight);
+                y += imageHeight + 5;
+              } finally { bitmap.close(); }
+            } catch {
+              missing++;
+              line(record.photoName || record.photoPath ? 'Fotografia vinculada indisponível.' : 'Nenhuma fotografia vinculada a este evento.');
+            }
+          }
+        }
+        y += 3;
+      }
+      if (this.intervalTotalDiffers()) line('A soma das durações individuais diverge do total geral calculado pelo aplicativo. O total geral mantém o cálculo original do sistema.');
+      if (month !== this.vm.selectedMonth() || year !== this.vm.selectedYear()) return;
+      const file = new File([pdf.output('blob')], `meu-plantao-${year}-${String(month + 1).padStart(2, '0')}.pdf`, { type: 'application/pdf' });
+      this.preparedPdf.set(file);
+      this.pdfMessage.set(missing ? `PDF pronto. ${missing} fotografia(s) indisponível(is) foram identificadas no relatório.` : 'PDF pronto para compartilhar ou baixar.');
+    } catch (error) {
+      console.error('Falha ao gerar PDF:', error);
+      this.pdfMessage.set('Não foi possível gerar o PDF. Tente novamente.');
+    } finally { this.preparingPdf.set(false); }
+  }
+
+  async sharePdf(): Promise<void> {
+    const file = this.preparedPdf();
+    if (!file) return;
+    const data = { files: [file], title: 'Relatório Meu Plantão' };
+    if (!navigator.share || !navigator.canShare?.(data)) { this.downloadPdf(); return; }
+    try {
+      await navigator.share(data);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        this.pdfMessage.set('Compartilhamento cancelado. O PDF continua disponível.');
+      } else {
+        this.pdfMessage.set('Não foi possível compartilhar. Você pode baixar o PDF.');
+      }
+    }
+  }
+
+  downloadPdf(): void {
+    const file = this.preparedPdf();
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 
   async printReport(withPhotos: boolean): Promise<void> {
     if (this.preparingPrint() || this.printInProgress) return;

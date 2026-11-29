@@ -2,8 +2,8 @@
   <div class="month-select">
     <span class="month-icon"><svg lucideCalendarDays class="ui-icon"></svg></span>
     <span class="month-label">{{ vm.monthLabel() }}</span>
-    <button aria-label="M&#234;s anterior" (click)="vm.changeMonth(-1)"><svg lucideChevronLeft class="ui-icon"></svg></button>
-    <button aria-label="Pr&#243;ximo m&#234;s" (click)="vm.changeMonth(1)"><svg lucideChevronRight class="ui-icon"></svg></button>
+    <button aria-label="M&#234;s anterior" [disabled]="preparingPdf()" (click)="changeReportMonth(-1)"><svg lucideChevronLeft class="ui-icon"></svg></button>
+    <button aria-label="Pr&#243;ximo m&#234;s" [disabled]="preparingPdf()" (click)="changeReportMonth(1)"><svg lucideChevronRight class="ui-icon"></svg></button>
   </div>
 
   <article class="report-card">
@@ -28,13 +28,30 @@
   </article>
 
   <div class="report-actions">
-    <button class="button-primary report-action" [disabled]="!vm.visibleRecords().length || preparingPrint()" (click)="printReport(false)">
-      <svg lucidePrinter class="ui-icon"></svg><span>Imprimir Relat&#243;rio<small>Resumo</small></span>
+    <button type="button" class="button-primary report-action" [disabled]="!vm.visibleRecords().length || preparingPrint() || preparingPdf()" (click)="openOptions('print')">
+      <svg lucidePrinter class="ui-icon" aria-hidden="true"></svg><span>Imprimir Relat?rio</span>
     </button>
-    <button class="button-outline report-action" [disabled]="!vm.visibleRecords().length || preparingPrint()" (click)="printReport(true)">
-      <svg lucidePrinter class="ui-icon"></svg><span>{{ preparingPrint() ? 'Preparando relat&#243;rio...' : 'Imprimir com Fotografias' }}<small>Relat&#243;rio Completo</small></span>
+    <button type="button" class="report-action report-share" [disabled]="!vm.visibleRecords().length || preparingPrint() || preparingPdf()" (click)="openOptions('share')">
+      <img src="whatsapp.svg" class="ui-icon" alt="" aria-hidden="true" /><span>Enviar pelo WhatsApp</span>
     </button>
   </div>
+  @if (actionOptions()) {
+    <div class="report-dialog-backdrop" (click)="closeOptions()">
+      <div class="pdf-options" role="dialog" aria-modal="true" aria-labelledby="report-options-title" [attr.aria-busy]="preparingPdf()" (click)="$event.stopPropagation()" (keydown.escape)="closeOptions()">
+        <p id="report-options-title">Escolha o tipo de relat?rio</p>
+        @if (!preparedPdf()) {
+          <button type="button" [disabled]="preparingPdf()" (click)="selectReport(false)">Relat?rio resumido</button>
+          <button type="button" [disabled]="preparingPdf()" (click)="selectReport(true)">Relat?rio completo com fotografias</button>
+        } @else {
+          <button type="button" (click)="sharePdf()">Compartilhar PDF</button>
+          <button type="button" (click)="downloadPdf()">Baixar PDF</button>
+        }
+        @if (preparingPdf()) { <p role="status">Gerando PDF, aguarde...</p> }
+        @if (pdfMessage()) { <p role="status">{{ pdfMessage() }}</p> }
+        <button type="button" [disabled]="preparingPdf()" (click)="closeOptions()">Cancelar</button>
+      </div>
+    </div>
+  }
   @if (printMessage()) { <p class="print-preparation-message" role="status">{{ printMessage() }}</p> }
 
   <section class="print-document" [class.with-photos]="vm.includePhotosInPrint()" [class.preparing-photos]="preparingPrint() && vm.includePhotosInPrint()">
