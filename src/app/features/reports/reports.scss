@@ -129,29 +129,44 @@
 
 .report-stat {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  gap: 5px;
   min-width: 0;
-  min-height: 66px;
-  padding: 10px;
+  min-height: 76px;
+  padding: 9px 8px;
   border: 1px solid rgba(105, 174, 201, .17);
   border-radius: 14px;
   background: linear-gradient(145deg, rgba(18, 63, 88, .78), rgba(10, 39, 61, .82));
   color: var(--text-body);
   font-size: 11px;
+  text-align: center;
 }
 
 
 .report-stat>span:last-child {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: 4px;
+  text-align: center;
 }
 
 
+.report-stat-icon {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  place-items: center;
+  border: 1px solid rgba(104, 192, 219, .18);
+  border-radius: 8px;
+  background: rgba(31, 111, 145, .2);
+  color: var(--text-accent);
+}
+.report-stat-icon .ui-icon { width: 15px; height: 15px; }
 .report-stat strong {
   color: var(--text-primary);
   font-size: 16px;
