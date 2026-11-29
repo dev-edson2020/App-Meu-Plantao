@@ -221,3 +221,11 @@
 .hours-panel .small-stat strong {
   text-align: center;
 }
+
+/* Refinamento tipográfico da Home, sem alterar a estrutura dos cards. */
+.user-summary > div strong { font-weight: 600; }
+.today-strip { color: var(--text-primary); }
+.attendance-details span { font-size: 13px; }
+.hours-panel-heading span { font-size: 13px; }
+.hours-panel .small-stat > div span { color: var(--text-body); font-size: 13px; }
+.hours-panel .small-stat strong { font-weight: 650; }
