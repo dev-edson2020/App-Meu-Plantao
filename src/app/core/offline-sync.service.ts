@@ -24,6 +24,7 @@ export interface OfflineOperation {
   /** Campo legado mantido apenas para migração transparente da fila existente. */
   atendimentoId?: string;
   createPlantao: boolean;
+  plantaoStartAt?: string;
   occurredAt: string;
   createdAt: string;
   photoBlob?: Blob;
@@ -258,6 +259,7 @@ export class OfflineSyncService {
       plantaoId,
       localAttendanceId,
       createPlantao,
+      plantaoStartAt: plantao?.data_hora_inicio ?? (savedContext?.plantaoId === plantaoId ? savedContext.plantaoStartAt : undefined) ?? occurredAt.toISOString(),
       occurredAt: occurredAt.toISOString(),
       createdAt: new Date().toISOString(),
       photoBlob: photo,
@@ -541,8 +543,15 @@ export class OfflineSyncService {
     this.refreshConnectionState();
     if (!this.online()) throw new PlantaoServiceError('communication', 'Sem conexão; o envio não foi iniciado.');
     if (!operation.photoBlob) throw new Error('A fotografia local desta operação não está disponível.');
-    if (operation.kind === 'Entrada' && operation.createPlantao) {
-      await this.plantaoService.startPlantao(operation.occurredAt, operation.plantaoId);
+    if (operation.kind === 'Entrada') {
+      // A local sync flag is not proof that the parent still exists remotely.
+      const context = await this.getContext(operation.userId);
+      const startAt = operation.plantaoStartAt ??
+        (context?.plantaoId === operation.plantaoId ? context.plantaoStartAt : undefined) ??
+        (operation.createPlantao ? operation.occurredAt : undefined);
+      if (startAt && Number.isFinite(Date.parse(startAt)) && Date.parse(startAt) <= Date.parse(operation.occurredAt)) {
+        await this.plantaoService.startPlantao(startAt, operation.plantaoId);
+      }
     }
     this.refreshConnectionState();
     if (!this.online()) throw new PlantaoServiceError('communication', 'Sem conexão; o envio da fotografia não foi iniciado.');
