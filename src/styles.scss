@@ -17,7 +17,7 @@
   --text-primary: #E2E8F0;
   --text-body: #CBD5E1;
   --text-accent: #67E8F9;
-  --text-secondary: #94A3B8;
+  --text-secondary: #A8B8CA;
   --text-tertiary: #94A3B8;
   --stroke-subtle: rgba(112, 161, 190, .22);
   --control-height: 44px;
@@ -736,7 +736,7 @@ textarea:focus-visible {
   gap: 5px;
   border-radius: 14px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   transition: color .16s, background .16s, transform .16s;
 }
@@ -1068,7 +1068,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .month-select button { width: var(--control-height); height: var(--control-height); flex: 0 0 var(--control-height); }
 .forgot-password, .signup-back { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-height); }
 .input-shell input { font-size: 16px; }
-.bottom-nav button { min-height: var(--control-height); font-size: 11px; color: var(--text-secondary); }
+.bottom-nav button { min-height: var(--control-height); font-size: 12px; color: var(--text-secondary); }
 button:disabled { cursor: not-allowed; }
 @media (min-width: 700px) {
   :root { --app-header-height: 156px; }
