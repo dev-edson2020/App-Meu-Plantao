@@ -1,6 +1,8 @@
 <header class="screen-header" [class.home-header]="home">
   <div class="header-photo" aria-hidden="true"></div>
 
+  @if (canGoBack) { <button class="back-button" type="button" aria-label="Voltar ao início" (click)="goBack.emit()"><svg lucideArrowLeft class="ui-icon"></svg></button> }
+
   @if (home) {
     <span class="header-spacer" aria-hidden="true"></span>
 

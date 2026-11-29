@@ -80,13 +80,24 @@ export class PlantaoService {
         'Supabase indisponível ou não configurado.',
       );
     const userId = await this.getUserId(supabase);
-    const { data, error } = await supabase
-      .from('atendimentos')
-      .select('*')
-      .eq('usuario_id', userId)
-      .order('data_hora_entrada', { ascending: false });
-    if (error) throw new Error('N\u00e3o foi poss\u00edvel consultar os registros.');
-    return (data ?? []).map((row) => ({ ...row, id: String(row.id) }));
+    const rows: Atendimento[] = [];
+    let expectedCount: number | null = null;
+    const pageSize = 500;
+    while (true) {
+      const { data, error, count } = await supabase.from('atendimentos')
+        .select('*', { count: 'exact' }).eq('usuario_id', userId)
+        .order('data_hora_entrada', { ascending: false }).order('id', { ascending: false })
+        .range(rows.length, rows.length + pageSize - 1);
+      if (error || count === null || (expectedCount !== null && count !== expectedCount))
+        throw new Error('N\u00e3o foi poss\u00edvel consultar todos os registros.');
+      expectedCount = count;
+      const page = data ?? [];
+      rows.push(...page.map(row => ({ ...row, id: String(row.id) })));
+      if (rows.length === expectedCount) break;
+      if (!page.length || rows.length > expectedCount) throw new Error('Consulta de registros incompleta.');
+    }
+    if (new Set(rows.map(row => row.id)).size !== rows.length) throw new Error('Consulta de registros inconsistente.');
+    return rows;
   }
 
   async getPhotoUrl(filePath: string | null): Promise<string | null> {
@@ -440,17 +451,17 @@ export class PlantaoService {
     if (!/^\d+$/.test(remoteAttendanceId)) {
       throw new PlantaoServiceError(
         'record-write',
-        'Identificador remoto de atendimento inv?lido: era esperado um BIGINT decimal.',
+        'Identificador remoto de atendimento inválido: era esperado um BIGINT decimal.',
       );
     }
     if (!Number.isFinite(Date.parse(dataHoraSaida))) {
-      throw new PlantaoServiceError('record-write', 'Hor?rio de sa?da inv?lido.');
+      throw new PlantaoServiceError('record-write', 'Horário de saída inválido.');
     }
     const supabase = await this.getClient();
     if (!supabase) {
       throw new PlantaoServiceError(
         'supabase-unavailable',
-        'Supabase indispon?vel ou n?o configurado.',
+        'Supabase indisponível ou não configurado.',
       );
     }
 
@@ -476,13 +487,13 @@ export class PlantaoService {
 
     const { data: before, error: readError } = await readCurrent();
     if (readError)
-      throw this.apiError('record-write', 'Falha ao consultar a sa?da existente.', readError);
+      throw this.apiError('record-write', 'Falha ao consultar a saída existente.', readError);
     const beforeState = classify(before as RemoteExitSnapshot | null);
     if (beforeState === 'confirmed') return;
     if (beforeState !== 'open') {
       throw new PlantaoServiceError(
         'record-write',
-        'O atendimento remoto n?o est? aberto ou n?o corresponde aos dados esperados.',
+        'O atendimento remoto não está aberto ou não corresponde aos dados esperados.',
       );
     }
 
@@ -523,10 +534,10 @@ export class PlantaoService {
     // If the response was lost after commit, confirm the persisted row before reporting failure.
     const { data: after, error: confirmError } = await readCurrent();
     if (!confirmError && classify(after as RemoteExitSnapshot | null) === 'confirmed') return;
-    if (error) throw this.apiError('record-write', 'Falha na grava??o da sa?da.', error);
+    if (error) throw this.apiError('record-write', 'Falha na gravação da saída.', error);
     throw this.apiError(
       'record-write',
-      'O Supabase n?o confirmou os dados da sa?da no atendimento esperado.',
+      'O Supabase não confirmou os dados da saída no atendimento esperado.',
       confirmError,
     );
   }

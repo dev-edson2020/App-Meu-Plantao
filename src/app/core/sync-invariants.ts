@@ -74,3 +74,52 @@ export function classifyExitSnapshot(
     ? 'confirmed'
     : 'conflict';
 }
+
+
+export interface HistoryOperation {
+  id: string;
+  status: string;
+  kind: string;
+  occurredAt: string;
+  remoteAttendanceId?: string;
+  syncedAt?: string;
+  hiddenFromHistory?: boolean;
+}
+
+/** Only an authoritative response can hide an already-confirmed local copy. */
+export function reconcileHistoryOperation<T extends HistoryOperation>(operation: T, snapshot: T | undefined, remoteKeys: ReadonlySet<string>): T {
+  if (!snapshot || snapshot.status !== 'synced' || operation.status !== 'synced' ||
+      snapshot.syncedAt !== operation.syncedAt || snapshot.remoteAttendanceId !== operation.remoteAttendanceId) return operation;
+  const hidden = !operation.remoteAttendanceId || !remoteKeys.has(`${operation.remoteAttendanceId}:${operation.kind}`);
+  return !!operation.hiddenFromHistory === hidden ? operation : { ...operation, hiddenFromHistory: hidden };
+}
+
+export function saoPauloMonth(date: Date): { month: number; year: number } {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: 'numeric' }).formatToParts(date);
+  return { month: Number(parts.find(part => part.type === 'month')?.value) - 1, year: Number(parts.find(part => part.type === 'year')?.value) };
+}
+
+export function completedHoursMs(records: ReadonlyArray<{ id: string | number; attendanceId?: string; kind: string; occurredAt: Date }>, month: number, year: number): number {
+  const groups = new Map<string, { entry?: Date; exit?: Date }>();
+  for (const record of records) {
+    const key = record.attendanceId ?? String(record.id).replace(/-(entrada|saida)$/i, '');
+    const group = groups.get(key) ?? {};
+    if (record.kind === 'Entrada') group.entry = record.occurredAt;
+    else if (record.kind === 'Sa\u00edda') group.exit = record.occurredAt;
+    groups.set(key, group);
+  }
+  let total = 0;
+  for (const { entry, exit } of groups.values()) {
+    if (!entry || !exit || !Number.isFinite(entry.getTime()) || exit.getTime() <= entry.getTime()) continue;
+    const period = saoPauloMonth(entry);
+    if (period.month === month && period.year === year) total += exit.getTime() - entry.getTime();
+  }
+  return total;
+}
+
+/** The first entry determines the parent start; retries preserve that same instant. */
+export function entryPlantaoStart(operation: { kind: string; plantaoId: string; plantaoStartAt?: string; createPlantao: boolean; occurredAt: string }, context: { plantaoId: string; plantaoStartAt: string } | null): string | undefined {
+  if (operation.kind !== 'Entrada') return undefined;
+  const startAt = operation.plantaoStartAt ?? (context?.plantaoId === operation.plantaoId ? context.plantaoStartAt : undefined) ?? (operation.createPlantao ? operation.occurredAt : undefined);
+  return startAt && Number.isFinite(Date.parse(startAt)) && Date.parse(startAt) <= Date.parse(operation.occurredAt) ? startAt : undefined;
+}

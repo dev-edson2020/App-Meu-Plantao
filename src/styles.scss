@@ -14,10 +14,18 @@
   --blue-400: #149fe3;
   --cyan-400: #42d4e9;
   --cyan-300: #69e2f1;
-  --text-primary: #f1f6f9;
-  --text-secondary: #9fb2c0;
-  --text-tertiary: #71899a;
+  --text-primary: #E2E8F0;
+  --text-body: #CBD5E1;
+  --text-accent: #67E8F9;
+  --text-secondary: #94A3B8;
+  --text-tertiary: #94A3B8;
   --stroke-subtle: rgba(112, 161, 190, .22);
+  --control-height: 44px;
+  --app-header-height: 112px;
+  --content-width: 960px;
+  --field-border: rgba(117, 171, 196, .22);
+  --field-radius: 13px;
+  --focus-color: #69e2f1;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 18px;
@@ -27,7 +35,7 @@
 
 * { box-sizing: border-box; }
 
-html, body { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
+html, body { width: 100%; min-width: 0; min-height: 100%; margin: 0; }
 app-root { display: block; width: 100%; min-height: 100vh; }
 @supports (height: 100dvh) { app-root { min-height: 100dvh; } }
 
@@ -40,7 +48,7 @@ h1, h2, .brand-name { font-family: var(--font-ui); }
 ::selection { color: #06151f; background: var(--cyan-300); }
 
 
-/* Estilos da interface preservados durante a extra??o das telas standalone. */
+/* Estilos da interface preservados durante a extração das telas standalone. */
 .app-shell {
   --surface-1: #0b2235;
   --surface-2: #0c2a42;
@@ -144,7 +152,7 @@ textarea:focus-visible {
   overflow: hidden;
   margin: 0;
   transform: translateX(-50%);
-  color: #f3f8fb;
+  color: var(--text-primary);
   font-size: 18px;
   line-height: 1.2;
   font-weight: 650;
@@ -166,7 +174,7 @@ textarea:focus-visible {
   display: grid;
   gap: 3px;
   transform: translateX(-50%);
-  color: #f6fafc;
+  color: var(--text-primary);
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
@@ -183,7 +191,7 @@ textarea:focus-visible {
 
 
 .header-brand small {
-  color: #83ddec;
+  color: var(--text-accent);
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 3px;
@@ -219,7 +227,7 @@ textarea:focus-visible {
   border: 1px solid rgba(117, 178, 205, .2);
   border-radius: 13px;
   background: rgba(11, 39, 59, .7);
-  color: #bcd0dc;
+  color: var(--text-body);
   font-size: 11px;
   font-weight: 600;
 }
@@ -280,7 +288,7 @@ textarea:focus-visible {
 
 .welcome-brand h1 {
   margin: 0 0 5px;
-  color: #f7fafc;
+  color: var(--text-primary);
   font-size: 36px;
   line-height: 1;
   font-weight: 730;
@@ -289,7 +297,7 @@ textarea:focus-visible {
 
 
 .brand-subtitle {
-  color: #8de1ec;
+  color: var(--text-accent);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 5px;
@@ -299,7 +307,7 @@ textarea:focus-visible {
 .welcome-description {
   max-width: none;
   margin: 13px 0 0;
-  color: #e0eaf0;
+  color: var(--text-body);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -331,7 +339,7 @@ textarea:focus-visible {
 .auth-field {
   display: grid;
   gap: 7px;
-  color: #c3d3de;
+  color: var(--text-body);
   font-size: 12px;
   font-weight: 600;
 }
@@ -344,8 +352,8 @@ textarea:focus-visible {
   min-width: 0;
   min-height: 51px;
   padding: 0 13px;
-  border: 1px solid rgba(117, 171, 196, .22);
-  border-radius: 13px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
   background: linear-gradient(110deg, rgba(18, 50, 73, .82), rgba(13, 39, 60, .9));
   box-shadow: inset 0 1px rgba(255, 255, 255, .025);
   transition: border-color .18s, box-shadow .18s, background .18s;
@@ -373,13 +381,13 @@ textarea:focus-visible {
   border: 0;
   outline: 0;
   background: transparent;
-  color: #f4f8fa;
+  color: var(--text-primary);
   font-size: 14px;
 }
 
 
 .input-shell input::placeholder {
-  color: #8198a8;
+  color: var(--text-secondary);
   opacity: 1;
 }
 
@@ -424,7 +432,7 @@ textarea:focus-visible {
 .button-outline {
   border-color: rgba(105, 176, 202, .27);
   background: rgba(11, 37, 57, .68);
-  color: #e0ecf2;
+  color: var(--text-body);
 }
 
 
@@ -454,7 +462,7 @@ textarea:focus-visible {
   padding: 2px 4px;
   border: 0;
   background: transparent;
-  color: #83ddec;
+  color: var(--text-accent);
   font-size: 12px;
   text-decoration: underline;
   text-decoration-color: rgba(131, 221, 236, .42);
@@ -478,7 +486,7 @@ textarea:focus-visible {
   display: block;
   margin-top: auto;
   padding-top: 18px;
-  color: #7792a2;
+  color: var(--text-secondary);
   font-size: 9px;
   line-height: 1.4;
   text-align: center;
@@ -492,7 +500,7 @@ textarea:focus-visible {
 
 .auth-heading h2 {
   margin: 0;
-  color: #f1f7fa;
+  color: var(--text-primary);
   font-size: 23px;
   font-weight: 680;
   letter-spacing: -.5px;
@@ -533,7 +541,7 @@ textarea:focus-visible {
   border: 1px solid rgba(93, 199, 216, .26);
   border-radius: 13px;
   background: linear-gradient(135deg, #103952, #0b2a40);
-  color: #dbf5f7;
+  color: var(--text-body);
   font-size: 12px;
   line-height: 1.45;
   text-align: center;
@@ -547,7 +555,7 @@ textarea:focus-visible {
 
 
 .stat-hours strong {
-  color: #8be4ec;
+  color: var(--text-body);
   font-size: 17px;
 }
 
@@ -618,7 +626,7 @@ textarea:focus-visible {
 
 .month-label {
   flex: 1;
-  color: #eaf2f6;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 650;
 }
@@ -633,7 +641,7 @@ textarea:focus-visible {
   border: 1px solid rgba(120, 177, 201, .14);
   border-radius: 10px;
   background: rgba(5, 23, 39, .42);
-  color: #bfdae3;
+  color: var(--text-body);
 }
 
 
@@ -687,7 +695,7 @@ textarea:focus-visible {
   border: 0;
   border-radius: 13px;
   background: transparent;
-  color: #849ba9;
+  color: var(--text-secondary);
   font-size: 9px;
   font-weight: 560;
 }
@@ -701,7 +709,7 @@ textarea:focus-visible {
 
 .bottom-nav button.active {
   background: linear-gradient(180deg, rgba(26, 111, 143, .2), rgba(16, 69, 97, .08));
-  color: #70dbe5;
+  color: var(--text-accent);
 }
 
 
@@ -727,7 +735,7 @@ textarea:focus-visible {
   min-height: 54px;
   gap: 5px;
   border-radius: 14px;
-  color: #a3b8c4;
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
   transition: color .16s, background .16s, transform .16s;
@@ -744,7 +752,7 @@ textarea:focus-visible {
 }
 
 .app-shell:has(.home-screen) .bottom-nav button.active {
-  color: #78e1e9;
+  color: var(--text-accent);
 }
 
 
@@ -795,7 +803,7 @@ textarea:focus-visible {
 
 .exit-dialog h2 {
   margin: 0;
-  color: #f1f7fa;
+  color: var(--text-primary);
   font-size: 18px;
   font-weight: 680;
   letter-spacing: -.3px;
@@ -804,7 +812,7 @@ textarea:focus-visible {
 
 .exit-dialog p {
   margin: 9px 0 20px;
-  color: #a9c0cc;
+  color: var(--text-body);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1052,4 +1060,46 @@ textarea:focus-visible {
   margin: 10px 0;
   color: #ef4444;
   font-size: 11px;
+}
+
+/* Shared interaction and responsive foundations */
+button, summary { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--cyan-300); outline-offset: 3px; }
+.month-select button { width: var(--control-height); height: var(--control-height); flex: 0 0 var(--control-height); }
+.forgot-password, .signup-back { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-height); }
+.input-shell input { font-size: 16px; }
+.bottom-nav button { min-height: var(--control-height); font-size: 11px; color: var(--text-secondary); }
+button:disabled { cursor: not-allowed; }
+@media (min-width: 700px) {
+  :root { --app-header-height: 156px; }
+  body { background: #061625; }
+  .app-shell { width: min(100%, var(--content-width)); border-radius: 0; }
+  .app-shell.auth-shell { width: min(100%, 1000px); }
+  .auth-shell .welcome-screen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); align-items: stretch; min-height: 100dvh; }
+  .auth-shell .welcome-radiograph { width: 60%; height: 100%; background-position: center; }
+  .auth-shell .auth-visual, .auth-shell .welcome-screen.signup-active .auth-visual { justify-content: center; padding: 40px; }
+  .auth-shell .auth-content, .auth-shell .welcome-screen.signup-active .auth-content { justify-content: center; margin: 0; padding: 40px; border: 0; border-radius: 0; }
+  .auth-shell .auth-footer { margin-top: 24px; }
+  .bottom-nav { padding-inline: max(8px, calc((100% - 720px) / 2)); }
+}
+
+@media screen {
+  .app-shell > app-home, .app-shell > app-records, .app-shell > app-reports, .app-shell > app-profile { display: block; flex: 1 0 auto; min-width: 0; }
+  .bottom-nav { position: sticky; bottom: 0; margin-top: auto; }
+}
+@media (max-height: 600px) { :root { --app-header-height: 88px; } }
+
+@media screen {
+  app-root, .app-shell, .screen-scroll { min-width: 0; max-width: 100%; }
+  .app-shell > app-home, .app-shell > app-records, .app-shell > app-reports, .app-shell > app-profile, .app-shell > app-register { min-width: 0; max-width: 100%; }
+  .month-label { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* Keep the Home shell within the visible browser viewport on mobile. */
+@supports (min-height: 100dvh) {
+  .app-shell:has(> app-home) { min-height: 100dvh; }
+}
+
+@supports (min-height: 100dvh) {
+  .app-shell:has(> app-records) { min-height: 100dvh; }
 }

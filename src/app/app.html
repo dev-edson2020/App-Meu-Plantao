@@ -24,7 +24,7 @@
   }
   }
   } @else {
-  <app-header [home]="vm.screen() === 'home'"
+  <app-header [home]="vm.screen() === 'home'" [canGoBack]="vm.screen() === 'register'" (goBack)="vm.go('home')"
     [title]="vm.screen() === 'register' ? 'Registrar Ponto' : vm.screen() === 'records' ? 'Meus Registros' : vm.screen() === 'reports' ? 'Relatórios' : 'Meu Cadastro'" />
 
   @switch (vm.screen()) {

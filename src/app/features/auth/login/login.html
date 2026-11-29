@@ -24,12 +24,6 @@
           class="ui-icon"></svg>Entrar</button></form><button class="button-outline auth-alternate" type="button"
       (click)="auth.show('signup')">Criar conta</button>
 
-    @if (pwa.canInstall()) {
-    <button class="button-primary auth-submit" type="button" (click)="pwa.install()">
-      <span>INSTALAR APLICATIVO</span>
-    </button>
-    }
-
     <footer class="auth-footer">&#169; 2026 Meu Plant&#227;o &#8212; Desenvolvido por Edson Meira.</footer>
   </div>
 </section>

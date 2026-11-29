@@ -41,8 +41,8 @@
       <button class="record-row" type="button" (click)="openDetails(record)"
         [attr.aria-label]="'Ver detalhes: ' + record.kind + ', ' + vm.formatDate(record.occurredAt) + ' às ' + vm.formatTime(record.occurredAt)">
         <span class="record-day">
-          <strong>{{ record.occurredAt | date:'dd':'America/Sao_Paulo' }}</strong>
-          <small>{{ record.occurredAt | date:'EEE':'America/Sao_Paulo' }}</small>
+          <strong>{{ vm.formatDay(record.occurredAt) }}</strong>
+          <small>{{ vm.formatWeekday(record.occurredAt) }}</small>
         </span>
 
         <span class="record-info">
@@ -67,12 +67,7 @@
             }
           </small>
           }
-          @if (record.photoName) {
-          <small class="photo-tag">
-            <svg lucideImage class="ui-icon"></svg>
-            {{ record.photoName }}
-          </small>
-          }
+
         </span>
 
         <span class="record-check" [attr.data-status]="record.syncStatus">
@@ -100,7 +95,7 @@
 
     @if (selectedRecord(); as record) {
     <div class="record-detail-backdrop" (click)="closeDetails()">
-      <section class="record-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="record-detail-title" (click)="$event.stopPropagation()">
+      <section #detailDialog class="record-detail-dialog" (keydown)="handleDialogKey($event)" role="dialog" aria-modal="true" aria-labelledby="record-detail-title" (click)="$event.stopPropagation()">
         <header class="record-detail-header">
           <div>
             <span>DETALHES DO REGISTRO</span>
@@ -145,7 +140,7 @@
               Tentar novamente
             </button>
           } @else if (operation.status === 'synced') {
-            <p class="record-sync-confirmation">Registro e fotografia confirmados no Supabase.</p>
+            <p class="record-sync-confirmation">Registro e fotografia sincronizados.</p>
           } @else {
             <p class="record-sync-error">{{ operation.syncError || 'O servidor não confirmou esta operação.' }}</p>
             <button class="button-primary record-sync-action record-sync-retry" type="button"

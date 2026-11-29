@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, inject, Injector, OnDestroy, signal } from '@angular/core';
+import { saoPauloMonth } from '../../core/sync-invariants';
 import { AppState } from '../../core/app-state.service';
 import type { TimeRecord } from '../../core/app-state.service';
 import { PlantaoService } from '../../core/plantao.service';
@@ -54,7 +55,7 @@ export class ReportsComponent implements OnDestroy {
         return { id, entry, exit, date, durationMs };
       })
       .filter(interval => [interval.entry, interval.exit].some(record =>
-        record?.occurredAt.getMonth() === month && record.occurredAt.getFullYear() === year))
+        record && saoPauloMonth(record.occurredAt).month === month && saoPauloMonth(record.occurredAt).year === year))
       .sort((left, right) => left.date.getTime() - right.date.getTime());
   });
 
@@ -64,7 +65,8 @@ export class ReportsComponent implements OnDestroy {
     const individualTotal = this.reportIntervals().reduce((total, interval) => {
       if (!interval.entry || interval.durationMs === null) return total;
       const date = interval.entry.occurredAt;
-      return date.getMonth() === month && date.getFullYear() === year ? total + interval.durationMs : total;
+      const period = saoPauloMonth(date);
+      return period.month === month && period.year === year ? total + interval.durationMs : total;
     }, 0);
     const match = this.vm.reportHours().match(/^(\d+)h\s+(\d+)min$/);
     if (!match) return false;

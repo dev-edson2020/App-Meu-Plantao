@@ -1,8 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ElementRef, ViewChild } from '@angular/core';
 import { AppState } from '../../core/app-state.service';
 import type { TimeRecord } from '../../core/app-state.service';
 import type { OfflineOperation } from '../../core/offline-sync.service';
-import { DatePipe } from '@angular/common';
 import { LucideCalendarDays, LucideChevronLeft, LucideChevronRight, LucideCheck, LucideClock3, LucideImage, LucideX } from '@lucide/angular';
 const APP_MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Sao_Paulo',
@@ -10,9 +9,25 @@ const APP_MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'numeric',
 });
 
-@Component({ selector: 'app-records', standalone: true, imports: [DatePipe, LucideCalendarDays, LucideChevronLeft, LucideChevronRight, LucideCheck, LucideClock3, LucideImage, LucideX], templateUrl: './records.html', styleUrl: './records.scss' })
+@Component({ selector: 'app-records', standalone: true, imports: [LucideCalendarDays, LucideChevronLeft, LucideChevronRight, LucideCheck, LucideClock3, LucideImage, LucideX], templateUrl: './records.html', styleUrl: './records.scss' })
 export class RecordsComponent {
   readonly vm = inject(AppState);
+  private previousFocus: HTMLElement | null = null;
+  @ViewChild('detailDialog') set detailDialog(dialog: ElementRef<HTMLElement> | undefined) {
+    if (dialog) queueMicrotask(() => dialog.nativeElement.querySelector<HTMLElement>('button')?.focus());
+  }
+
+  handleDialogKey(event: KeyboardEvent): void {
+    if (event.key === 'Escape') { event.preventDefault(); this.closeDetails(); return; }
+    if (event.key !== 'Tab') return;
+    const dialog = event.currentTarget as HTMLElement;
+    const controls = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'));
+    if (!controls.length) { event.preventDefault(); return; }
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
   readonly selectedMonthIsPast = computed(() => {
     const currentParts = APP_MONTH_FORMATTER.formatToParts(this.vm.clockNow());
     const currentYear = Number(currentParts.find(part => part.type === 'year')?.value);
@@ -32,6 +47,7 @@ export class RecordsComponent {
   readonly syncActionMessage = signal('');
 
   async openDetails(record: TimeRecord): Promise<void> {
+    this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.photoLoadFailed.set(false);
     this.operationLookupFailed.set(false);
     this.syncActionMessage.set('');
@@ -88,6 +104,8 @@ export class RecordsComponent {
 
   closeDetails(): void {
     this.selectedRecord.set(null);
+    this.previousFocus?.focus();
+    this.previousFocus = null;
     this.photoLoadFailed.set(false);
     this.operationLoading.set(false);
     this.operationLookupFailed.set(false);

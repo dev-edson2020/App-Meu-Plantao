@@ -1,9 +1,9 @@
 
 @if (toastService.currentToast(); as toast) {
-  <div class="toast-container">
+  <div class="toast-container" role="status" aria-live="polite" aria-atomic="true">
     <div class="toast-card" [class]=" 'toast-card toast-' + toast.type">
 
-      <div class="toast-icon">
+      <div class="toast-icon" aria-hidden="true">
         @switch (toast.type) {
           @case ('success') { ✓ }
           @case ('info') { i }

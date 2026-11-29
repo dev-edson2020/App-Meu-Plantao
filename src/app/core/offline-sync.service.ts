@@ -3,7 +3,7 @@ import { AuthService } from './auth.service';
 import { PlantaoService } from './plantao.service';
 import { PlantaoServiceError } from './plantao.service';
 import type { Atendimento, Plantao, PlantaoFailureKind } from './plantao.service';
-import { buildDeterministicPhotoPath, createExitOperation } from './sync-invariants';
+import { buildDeterministicPhotoPath, createExitOperation, reconcileHistoryOperation, entryPlantaoStart } from './sync-invariants';
 
 export type SyncStatus = 'pending' | 'syncing' | 'failed' | 'synced';
 export type SyncErrorCode = PlantaoFailureKind | 'no-internet' | 'unknown';
@@ -44,6 +44,7 @@ export interface OfflineOperation {
   syncedAt?: string;
   /** Versão do protocolo que confirmou Storage, atendimento e ID remoto. */
   confirmationVersion?: number;
+  hiddenFromHistory?: boolean;
 }
 
 export interface OfflineContext {
@@ -116,6 +117,24 @@ export class OfflineSyncService {
       if (normalized[index] !== values[index]) await this.putOperation(normalized[index]);
     }
     return normalized.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async reconcileHistory(userId: string, snapshot: OfflineOperation[], remoteKeys: ReadonlySet<string>): Promise<void> {
+    const before = new Map(snapshot.map(operation => [operation.id, operation]));
+    const db = await this.database();
+    const tx = db.transaction('operations', 'readwrite');
+    const done = this.transactionDone(tx);
+    const store = tx.objectStore('operations');
+    const request = store.index('userId').openCursor(IDBKeyRange.only(userId));
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      const current = cursor.value as OfflineOperation;
+      const next = reconcileHistoryOperation(current, before.get(current.id), remoteKeys);
+      if (next !== current) cursor.update(next);
+      cursor.continue();
+    };
+    await done;
   }
 
   /** Read-only, exact association lookup for report metadata and photos. Never uses time proximity. */
@@ -546,12 +565,8 @@ export class OfflineSyncService {
     if (operation.kind === 'Entrada') {
       // A local sync flag is not proof that the parent still exists remotely.
       const context = await this.getContext(operation.userId);
-      const startAt = operation.plantaoStartAt ??
-        (context?.plantaoId === operation.plantaoId ? context.plantaoStartAt : undefined) ??
-        (operation.createPlantao ? operation.occurredAt : undefined);
-      if (startAt && Number.isFinite(Date.parse(startAt)) && Date.parse(startAt) <= Date.parse(operation.occurredAt)) {
-        await this.plantaoService.startPlantao(startAt, operation.plantaoId);
-      }
+      const startAt = entryPlantaoStart(operation, context);
+      if (startAt) await this.plantaoService.startPlantao(startAt, operation.plantaoId);
     }
     this.refreshConnectionState();
     if (!this.online()) throw new PlantaoServiceError('communication', 'Sem conexão; o envio da fotografia não foi iniciado.');

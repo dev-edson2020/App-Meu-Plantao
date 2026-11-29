@@ -13,64 +13,31 @@
       </button>
     </article>
 
-    <div class="home-stats">
-      <article class="small-stat">
-        <span class="stat-icon">
-          <svg lucideCalendarDays class="ui-icon"></svg>
-        </span>
-        <div>
-          <span>Plantões no mês</span>
-          <strong>{{ vm.plantaoCount() }}</strong>
+    <div class="today-strip">
+      <span><svg lucideCalendarDays class="ui-icon" aria-hidden="true"></svg> Hoje, {{ todayDate() }}</span>
+      <strong>{{ todayWeekday() }}</strong>
+    </div>
+
+    <section class="attendance-panel" [class.is-active]="!!vm.activeAtendimento()" aria-labelledby="attendance-title">
+      @if (vm.activeAtendimento()) {
+        <div class="attendance-status" id="attendance-title"><i></i> ATENDIMENTO EM ANDAMENTO</div>
+        <div class="attendance-details">
+          <div><span>Entrada</span><strong>{{ entryTime() }}</strong></div>
+          <div><span>Tempo em atendimento</span><strong class="elapsed-time">{{ elapsedTime() }}</strong></div>
         </div>
-      </article>
+        <button class="button-primary attendance-action" type="button" (click)="vm.go('register')"><svg lucideCamera class="ui-icon" aria-hidden="true"></svg>Registrar Sa&#237;da</button>
+      } @else {
+        <div class="attendance-status" id="attendance-title"><i></i> SEM ATENDIMENTO ATIVO</div>
+        <p class="attendance-hint">Registre sua entrada para iniciar o atendimento.</p>
+        <button class="button-primary attendance-action" type="button" (click)="vm.go('register')"><svg lucideCamera class="ui-icon" aria-hidden="true"></svg>Registrar Entrada</button>
+      }
+    </section>
 
-      <article class="small-stat stat-hours">
-        <span class="stat-icon">
-          <svg lucideClock3 class="ui-icon"></svg>
-        </span>
-        <div>
-          <span>Total de horas</span>
-          <strong>{{ vm.currentMonthHours() }}</strong>
-        </div>
-      </article>
-    </div>
-
-    <div class="section-heading">
-      <span>Acesso rápido</span>
-      <small>Suas ferramentas</small>
-    </div>
-
-    <div class="action-grid">
-      <button class="action-card action-register" (click)="vm.go('register')">
-        <span class="action-icon">
-          <svg lucideCamera class="ui-icon"></svg>
-        </span>
-        <span>Registrar Ponto</span>
-        <svg lucideArrowRight class="action-arrow"></svg>
-      </button>
-
-      <button class="action-card" (click)="vm.go('records')">
-        <span class="action-icon">
-          <svg lucideListChecks class="ui-icon"></svg>
-        </span>
-        <span>Meus Registros</span>
-        <svg lucideArrowRight class="action-arrow"></svg>
-      </button>
-
-      <button class="action-card" (click)="vm.go('reports')">
-        <span class="action-icon">
-          <svg lucideChartNoAxesColumnIncreasing class="ui-icon"></svg>
-        </span>
-        <span>Relatórios</span>
-        <svg lucideArrowRight class="action-arrow"></svg>
-      </button>
-
-      <button class="action-card" (click)="vm.go('profile')">
-        <span class="action-icon">
-          <svg lucideUserRound class="ui-icon"></svg>
-        </span>
-        <span>Meu Cadastro</span>
-        <svg lucideArrowRight class="action-arrow"></svg>
-      </button>
-    </div>
+    <section class="hours-panel" aria-labelledby="hours-title">
+      <div class="hours-panel-heading"><h2 id="hours-title">Resumo do m&#234;s</h2><span>{{ currentMonthLabel() }}</span></div>
+      <div class="home-stats">
+        <article class="small-stat"><span class="stat-icon"><svg lucideCalendarDays class="ui-icon" aria-hidden="true"></svg></span><div><span>Plant&#245;es no m&#234;s</span><strong>{{ vm.plantaoCount() }}</strong></div></article>
+        <article class="small-stat stat-hours"><span class="stat-icon"><svg lucideClock3 class="ui-icon" aria-hidden="true"></svg></span><div><span>Total de horas</span><strong>{{ vm.currentMonthHours() }}</strong></div></article>
+      </div>
+    </section>
   </section>

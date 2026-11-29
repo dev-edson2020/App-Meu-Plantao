@@ -56,7 +56,7 @@
   border: 1px solid rgba(104, 192, 219, .21);
   border-radius: 13px;
   background: linear-gradient(145deg, rgba(46, 145, 179, .34), rgba(20, 74, 109, .5));
-  color: #98e1ed;
+  color: var(--text-body);
 }
 
 
@@ -74,7 +74,7 @@
 
 
 .report-title>div>small {
-  color: #72c9d8;
+  color: var(--text-accent);
   font-size: 8px;
   font-weight: 700;
   letter-spacing: 1.25px;
@@ -83,7 +83,7 @@
 
 .report-title h2 {
   margin: 0 0 2px;
-  color: #f2f7f9;
+  color: var(--text-primary);
   font-size: 15px;
   font-weight: 670;
   letter-spacing: -.2px;
@@ -92,7 +92,7 @@
 
 .report-title strong {
   overflow: hidden;
-  color: #dce8ee;
+  color: var(--text-body);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -101,7 +101,7 @@
 
 .report-title>div>span {
   overflow: hidden;
-  color: #91aab8;
+  color: var(--text-secondary);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -120,7 +120,7 @@
   align-items: center;
   gap: 10px;
   min-height: 46px;
-  color: #d8e6ec;
+  color: var(--text-body);
   font-size: 11px;
 }
 
@@ -135,7 +135,7 @@
 
 
 .report-stat strong {
-  color: #f7fbfc;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 680;
   white-space: nowrap;
@@ -147,7 +147,7 @@
   margin: 10px 0 0;
   padding-top: 9px;
   border-top: 1px solid rgba(117, 171, 194, .11);
-  color: #809aa9;
+  color: var(--text-secondary);
   font-size: 9px;
   line-height: 1.45;
 }
@@ -172,7 +172,7 @@
 
 
 .report-action small {
-  color: rgba(235, 245, 249, .76);
+  color: var(--text-body);
   font-size: 10px;
   font-weight: 500;
 }
@@ -215,7 +215,7 @@
   border: 1px solid rgba(56, 189, 248, .18);
   border-radius: 12px;
   background: rgba(14, 116, 144, .10);
-  color: #91b8c9;
+  color: var(--text-body);
   font-size: 11px;
   line-height: 1.5;
   text-align: center;
@@ -431,3 +431,5 @@
   .print-photo-missing { display: block; padding: 5mm 3mm; border: .7pt dashed #a9b7bd; background: #f5f7f8 !important; color: #495a63; font-size: 10pt; line-height: 1.35; text-align: center; }
   .print-total-discrepancy { break-inside: avoid; }
 }
+
+@media (min-width: 700px) { .report-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

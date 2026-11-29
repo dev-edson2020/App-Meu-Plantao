@@ -9,6 +9,7 @@ import { FormValidationService } from './form-validation.service';
 import { AuthService } from './auth.service';
 import { OfflineSyncService } from './offline-sync.service';
 import type { OfflineOperation, SyncStatus } from './offline-sync.service';
+import { completedHoursMs, saoPauloMonth } from './sync-invariants';
 import type { SupabaseClient } from '@supabase/supabase-js';
 export type Screen = 'welcome' | 'home' | 'register' | 'records' | 'reports' | 'profile';
 type RecordKind = 'Entrada' | 'Saída';
@@ -226,8 +227,8 @@ export class AppState implements OnDestroy {
     this.records()
       .filter(
         (record) =>
-          record.occurredAt.getMonth() === this.selectedMonth() &&
-          record.occurredAt.getFullYear() === this.selectedYear(),
+          saoPauloMonth(record.occurredAt).month === this.selectedMonth() &&
+          saoPauloMonth(record.occurredAt).year === this.selectedYear(),
       )
       .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()),
   );
@@ -237,8 +238,8 @@ export class AppState implements OnDestroy {
       const now = this.clockNow();
       return this.records().filter(
         (record) =>
-          record.occurredAt.getMonth() === now.getMonth() &&
-          record.occurredAt.getFullYear() === now.getFullYear(),
+          saoPauloMonth(record.occurredAt).month === saoPauloMonth(now).month &&
+          saoPauloMonth(record.occurredAt).year === saoPauloMonth(now).year,
       );
     },
   );
@@ -255,42 +256,12 @@ export class AppState implements OnDestroy {
   readonly reportHours = computed(() => this.hoursForMonth(this.selectedMonth(), this.selectedYear()));
   readonly currentMonthHours = computed(() => {
     const now = this.clockNow();
-    return this.hoursForMonth(now.getMonth(), now.getFullYear());
+    const period = saoPauloMonth(now);
+    return this.hoursForMonth(period.month, period.year);
   });
 
   private hoursForMonth(month: number, year: number): string {
-    const events = this.records().slice().sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
-
-    const intervals: Array<[number, number]> = [];
-    let open: { timestamp: number; month: number; year: number } | null = null;
-
-    for (const event of events) {
-      if (event.kind === 'Entrada' && open === null) {
-        open = {
-          timestamp: event.occurredAt.getTime(),
-          month: event.occurredAt.getMonth(),
-          year: event.occurredAt.getFullYear(),
-        };
-      } else if (event.kind === 'Saída' && open !== null && event.occurredAt.getTime() > open.timestamp) {
-        if (open.month === month && open.year === year) {
-          intervals.push([open.timestamp, event.occurredAt.getTime()]);
-        }
-        open = null;
-      }
-    }
-
-    intervals.sort((a, b) => a[0] - b[0]);
-    let total = 0;
-    let merged: [number, number] | null = null;
-    for (const interval of intervals) {
-      if (!merged || interval[0] > merged[1]) {
-        if (merged) total += merged[1] - merged[0];
-        merged = [...interval];
-      } else {
-        merged[1] = Math.max(merged[1], interval[1]);
-      }
-    }
-    if (merged) total += merged[1] - merged[0];
+    const total = completedHoursMs(this.records(), month, year);
 
     return `${Math.floor(total / 3_600_000)}h ${String(
       Math.floor((total % 3_600_000) / 60_000),
@@ -471,7 +442,14 @@ export class AppState implements OnDestroy {
     this.recordsLoading.set(true);
     this.recordsError.set(false);
     try {
+      const userId = this.auth.currentUserId() ?? await this.auth.restoreCurrentUserId();
+      const snapshot = userId ? await this.offlineSync.getOperations(userId) : [];
       const rows = await this.plantaoService.getAtendimentos();
+      if (userId && this.auth.currentUserId() !== userId) throw new Error('Session changed');
+      const remoteKeys = new Set(rows.flatMap(row => [
+        `${row.id}:Entrada`, ...(row.data_hora_saida ? [`${row.id}:Sa\u00edda`] : []),
+      ]));
+      if (userId) await this.offlineSync.reconcileHistory(userId, snapshot, remoteKeys);
       const events = await Promise.all(rows.map(async (row) => {
         const [entryUrl, exitUrl] = await Promise.all([this.plantaoService.getPhotoUrl(row.foto_entrada), this.plantaoService.getPhotoUrl(row.foto_saida)]);
         const mapped: TimeRecord[] = [{
@@ -487,14 +465,13 @@ export class AppState implements OnDestroy {
         return mapped;
       }));
       let serverRecords = events.flat();
-      const userId = this.auth.currentUserId() ?? await this.auth.restoreCurrentUserId();
       const operations = userId ? await this.offlineSync.getOperations(userId) : [];
       serverRecords = serverRecords.map(record => {
         const operation = operations.find(item => item.remoteAttendanceId === String(record.attendanceId) && item.kind === record.kind);
-        return operation ? { ...record, attendanceId: operation.remoteAttendanceId ?? operation.localAttendanceId, reason: operation.reason, localOperationId: operation.id, syncStatus: operation.status, syncError: operation.syncError, wasOffline: operation.wasOffline, localCreatedAt: new Date(operation.createdAt), syncedAt: operation.syncedAt ? new Date(operation.syncedAt) : null } : record;
+        return operation ? { ...record, attendanceId: operation.remoteAttendanceId ?? operation.localAttendanceId, localOperationId: operation.id, syncStatus: operation.status, syncError: operation.syncError, wasOffline: operation.wasOffline, localCreatedAt: new Date(operation.createdAt), syncedAt: operation.syncedAt ? new Date(operation.syncedAt) : null } : record;
       });
       const localRecords = await Promise.all(operations.filter(operation => {
-        return !operation.remoteAttendanceId || !serverRecords.some(record => String(record.attendanceId) === operation.remoteAttendanceId && record.kind === operation.kind);
+        return operation.status !== 'synced' && (!operation.remoteAttendanceId || !serverRecords.some(record => String(record.attendanceId) === operation.remoteAttendanceId && record.kind === operation.kind));
       }).map(operation => this.mapOfflineOperation(operation)));
       this.records.set([...serverRecords, ...localRecords].sort((x, y) => y.occurredAt.getTime() - x.occurredAt.getTime()));
     } catch (error) {
@@ -502,7 +479,7 @@ export class AppState implements OnDestroy {
       const userId = this.auth.currentUserId() ?? await this.auth.restoreCurrentUserId().catch(() => null);
       try {
         const operations = userId ? await this.offlineSync.getOperations(userId) : [];
-        const localRecords = await Promise.all(operations.map(operation => this.mapOfflineOperation(operation)));
+        const localRecords = await Promise.all(operations.filter(operation => !operation.hiddenFromHistory || operation.status !== 'synced').map(operation => this.mapOfflineOperation(operation)));
         if (localRecords.length) {
           this.records.set(localRecords.sort((x, y) => y.occurredAt.getTime() - x.occurredAt.getTime()));
           this.recordsError.set(false);
@@ -674,6 +651,22 @@ export class AppState implements OnDestroy {
     })
       .format(date)
       .replace('.', '');
+  }
+
+  formatFullDate(date: Date): string {
+    return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Sao_Paulo' }).format(date);
+  }
+
+  formatSeconds(date: Date): string {
+    return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(date);
+  }
+
+  formatDay(date: Date): string {
+    return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', timeZone: 'America/Sao_Paulo' }).format(date);
+  }
+
+  formatWeekday(date: Date): string {
+    return new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(date).replace('.', '');
   }
 
   formatTime(date: Date): string {

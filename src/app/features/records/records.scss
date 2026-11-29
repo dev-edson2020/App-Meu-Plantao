@@ -30,7 +30,7 @@
   border: 1px solid rgba(94, 204, 218, .24);
   border-radius: 19px;
   background: linear-gradient(145deg, rgba(35, 129, 155, .27), rgba(21, 77, 106, .28));
-  color: #7fdce7;
+  color: var(--text-body);
   box-shadow: 0 0 28px rgba(19, 129, 154, .08);
 }
 
@@ -42,7 +42,7 @@
 
 
 .empty-state strong {
-  color: #edf4f7;
+  color: var(--text-primary);
   font-size: 15px;
   font-weight: 650;
 }
@@ -51,7 +51,7 @@
 .empty-state p {
   max-width: 235px;
   margin: 8px 0 16px;
-  color: #93acba;
+  color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.55;
 }
@@ -127,14 +127,14 @@
 
 
 .record-day strong {
-  color: #f2f7f9;
+  color: var(--text-primary);
   font-size: 18px;
   line-height: 1;
 }
 
 
 .record-day small {
-  color: #91c9d4;
+  color: var(--text-body);
   font-size: 9px;
 }
 
@@ -149,7 +149,7 @@
 
 .record-info strong {
   overflow: hidden;
-  color: #eff5f7;
+  color: var(--text-primary);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -168,24 +168,10 @@
 
 .record-info small {
   overflow: hidden;
-  color: #9fb4c0;
+  color: var(--text-secondary);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-
-.record-info .photo-tag {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #79d2df;
-}
-
-
-.photo-tag .ui-icon {
-  width: 12px;
-  height: 12px;
 }
 
 
@@ -274,13 +260,13 @@
 
 
 .total-card>div span {
-  color: #bad0da;
+  color: var(--text-body);
   font-size: 11px;
 }
 
 
 .total-card>div strong {
-  color: #fff;
+  color: var(--text-primary);
   font-size: 20px;
 }
 
@@ -315,7 +301,7 @@
   border: 1px solid rgba(95, 211, 223, .24);
   border-radius: 14px;
   background: rgba(10, 42, 65, .86);
-  color: #c7e3e8;
+  color: var(--text-body);
   font-size: 12px;
 }
 
@@ -365,7 +351,7 @@
   border: 1px solid rgba(104, 183, 207, .28);
   border-radius: 20px;
   background: linear-gradient(150deg, #10344d, #091f33 78%);
-  color: #edf5f8;
+  color: var(--text-primary);
   box-shadow: 0 24px 70px rgba(0, 5, 11, .52);
 }
 
@@ -384,7 +370,7 @@
 }
 
 .record-detail-header span {
-  color: #80d9e5;
+  color: var(--text-body);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -392,7 +378,7 @@
 
 .record-detail-header h2 {
   margin: 5px 0 0;
-  color: #f3f8fa;
+  color: var(--text-primary);
   font-size: 22px;
 }
 
@@ -405,7 +391,7 @@
   border: 1px solid rgba(120, 176, 203, .2);
   border-radius: 12px;
   background: rgba(7, 27, 44, .65);
-  color: #d8e7ef;
+  color: var(--text-body);
 }
 
 .record-detail-data {
@@ -425,13 +411,13 @@
 }
 
 .record-detail-data dt {
-  color: #93adba;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
 .record-detail-data dd {
   margin: 0;
-  color: #eef5f7;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -480,7 +466,7 @@
 }
 
 .record-sync-hint {
-  color: #a9bec9;
+  color: var(--text-secondary);
 }
 
 .record-sync-action {
@@ -540,7 +526,7 @@
 
 .record-detail-photo h3 {
   margin: 0 0 9px;
-  color: #dceaf0;
+  color: var(--text-body);
   font-size: 13px;
 }
 
@@ -558,7 +544,7 @@
   display: block;
   margin-top: 7px;
   overflow-wrap: anywhere;
-  color: #86cbd7;
+  color: var(--text-body);
   font-size: 10px;
 }
 
@@ -570,7 +556,7 @@
   padding: 15px;
   border: 1px solid rgba(105, 166, 194, .15);
   border-radius: 12px;
-  color: #a9bec9;
+  color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.45;
 }
@@ -598,4 +584,20 @@
     padding-right: 12px;
     padding-left: 12px;
   }
+}
+
+.offline-queue button { min-height: 44px; }
+@media (max-width: 380px) { .offline-queue { flex-wrap: wrap; } }
+.record-detail-dialog { overscroll-behavior: contain; }
+
+.offline-queue > span, .record-sync-detail, .record-detail-data dd { min-width: 0; overflow-wrap: anywhere; }
+.offline-queue button { max-width: 100%; white-space: normal; }
+
+/* Keep the history aligned with the Home while allowing the page to grow. */
+.records-screen { min-width: 0; }
+.record-row, .total-card { min-width: 0; max-width: 100%; border-radius: var(--radius-lg); }
+.record-info strong { font-size: 13px; }
+.record-info small { font-size: 11px; }
+@media (min-width: 700px) {
+  .records-screen { width: min(100%, 720px); margin-inline: auto; padding: 16px 20px 22px; }
 }
