@@ -38,10 +38,22 @@
   @if (actionOptions()) {
     <div class="report-dialog-backdrop" (click)="closeOptions()">
       <div class="pdf-options" role="dialog" aria-modal="true" aria-labelledby="report-options-title" [attr.aria-busy]="preparingPdf()" (click)="$event.stopPropagation()" (keydown.escape)="closeOptions()">
-        <p id="report-options-title">Escolha o tipo de relat&#243;rio</p>
+        <div class="report-options-heading">
+          <span class="report-options-icon"><svg lucideFileText class="ui-icon" aria-hidden="true"></svg></span>
+          <h2 id="report-options-title">{{ preparedPdf() ? 'PDF pronto' : 'Tipo de relat\u00f3rio' }}</h2>
+          <p>{{ preparedPdf() ? 'Escolha como deseja enviar o arquivo' : 'Escolha o formato desejado' }}</p>
+        </div>
         @if (!preparedPdf()) {
-          <button type="button" [disabled]="preparingPdf()" (click)="selectReport(false)">Relat&#243;rio resumido</button>
-          <button type="button" [disabled]="preparingPdf()" (click)="selectReport(true)">Relat?rio completo com fotografias</button>
+          <button class="report-format-option" type="button" [disabled]="preparingPdf()" (click)="selectReport(false)">
+            <span class="report-options-icon"><svg lucideFileText class="ui-icon" aria-hidden="true"></svg></span>
+            <strong>Relat&#243;rio resumido</strong>
+            <span class="report-format-description">Registros e total de horas</span>
+          </button>
+          <button class="report-format-option" type="button" [disabled]="preparingPdf()" (click)="selectReport(true)">
+            <span class="report-options-icon"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="15" height="15" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h12"/><circle cx="11" cy="8" r="1.5"/><path d="m6 15 4-4 3 3 3-4 5 5"/></svg></span>
+            <strong>Relat&#243;rio completo</strong>
+            <span class="report-format-description">Registros, horas e fotografias</span>
+          </button>
         } @else {
           <button type="button" (click)="sharePdf()">Compartilhar PDF</button>
           <button type="button" (click)="downloadPdf()">Baixar PDF</button>
