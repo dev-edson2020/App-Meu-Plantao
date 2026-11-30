@@ -257,11 +257,32 @@ export class AppState implements OnDestroy {
   readonly currentMonthHours = computed(() => {
     const now = this.clockNow();
     const period = saoPauloMonth(now);
-    return this.hoursForMonth(period.month, period.year);
+    const records = this.records();
+    const active = this.activeAtendimento();
+    let total = completedHoursMs(records, period.month, period.year);
+    if (active && !active.data_hora_saida) {
+      const start = Date.parse(active.data_hora_entrada);
+      if (Number.isFinite(start)) {
+        const entryPeriod = saoPauloMonth(new Date(start));
+        const ids = [active.id, active.localAttendanceId].filter(Boolean).map(String);
+        const alreadyClosed = records.some(record =>
+          record.kind === 'Saída' &&
+          ids.includes(String(record.attendanceId ?? String(record.id).replace(/-(entrada|saida)$/i, ''))) &&
+          record.occurredAt.getTime() > start
+        );
+        if (!alreadyClosed && entryPeriod.month === period.month && entryPeriod.year === period.year) {
+          total += Math.max(0, now.getTime() - start);
+        }
+      }
+    }
+    return this.formatHours(total);
   });
 
   private hoursForMonth(month: number, year: number): string {
-    const total = completedHoursMs(this.records(), month, year);
+    return this.formatHours(completedHoursMs(this.records(), month, year));
+  }
+
+  private formatHours(total: number): string {
 
     return `${Math.floor(total / 3_600_000)}h ${String(
       Math.floor((total % 3_600_000) / 60_000),
