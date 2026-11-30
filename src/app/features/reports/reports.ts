@@ -123,32 +123,122 @@ export class ReportsComponent implements OnDestroy {
       this.refreshPrintSyncStates(this.uniqueEventRecords(), operations);
       const pdf = new jsPDF();
       const width = pdf.internal.pageSize.getWidth();
-      const bottom = pdf.internal.pageSize.getHeight() - 15;
-      let y = 16;
+      const height = pdf.internal.pageSize.getHeight();
+      const bottom = height - 20;
+      const margin = 14;
+      const usable = width - 2 * margin;
+      let y = 0;
+      const header = (): void => {
+        pdf.setFillColor(16, 48, 71);
+        pdf.rect(0, 0, width, 34, 'F');
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(20);
+        pdf.text('MEU PLANTÃO', margin, 12);
+        pdf.setTextColor(103, 232, 249);
+        pdf.setFontSize(13);
+        pdf.text('RADIOLOGIA', margin, 19);
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(10);
+        pdf.text('Demonstrativo mensal de plantões', margin, 27);
+        pdf.setFillColor(6, 182, 212);
+        pdf.rect(0, 34, width, 2, 'F');
+        y = 44;
+      };
+      const ensure = (space: number): void => {
+        if (y + space > bottom) { pdf.addPage(); header(); }
+      };
       const line = (value: string, bold = false): void => {
         pdf.setFont('helvetica', bold ? 'bold' : 'normal');
         pdf.setFontSize(10);
-        const lines: string[] = pdf.splitTextToSize(value, width - 28);
+        const lines: string[] = pdf.splitTextToSize(value, usable - 4);
         for (const text of lines) {
-          if (y > bottom) { pdf.addPage(); y = 16; }
-          pdf.text(text, 14, y);
+          ensure(5);
+          pdf.setFont('helvetica', bold ? 'bold' : 'normal');
+          pdf.setFontSize(10);
+          pdf.setTextColor(30, 41, 59);
+          pdf.text(text, margin + 2, y + 4);
           y += 5;
         }
       };
-      line('MEU PLANTÃO – RADIOLOGIA', true);
-      line('Demonstrativo de Plantões', true);
-      if (this.vm.profileName()) line(`Profissional: ${this.vm.profileName()}`);
+      const section = (label: string): void => {
+        ensure(12);
+        pdf.setFillColor(16, 48, 71);
+        pdf.roundedRect(margin, y, usable, 8, 1, 1, 'F');
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(10);
+        pdf.text(label, margin + 3, y + 5.5);
+        y += 11;
+      };
+      header();
+      line(`Período: ${this.vm.monthLabel()}`, true);
+      y += 3;
+      section('IDENTIFICAÇÃO PROFISSIONAL');
+      if (this.vm.profileName()) line(`Profissional: ${this.vm.profileName()}`, true);
       if (this.vm.crtrValue()) line(`CRTR: ${this.vm.crtrDisplay()}`);
       if (this.vm.workplaceValue()) line(`Local de trabalho: ${this.vm.workplaceValue()}`);
-      line(`Período: ${this.vm.monthLabel()} | Gerado em: ${this.generatedAt}`);
-      line(`Registros: ${this.vm.recordCount()} | Plantões: ${this.vm.reportPlantaoCount()} | Total de horas: ${this.vm.reportHours()}`, true);
-      y += 3;
+      y += 4;
+      section('RESUMO DO PERÍODO');
+      const cards = [
+        ['Registros', String(this.vm.recordCount())],
+        ['Plantões', String(this.vm.reportPlantaoCount())],
+        ['Total de horas', this.vm.reportHours()],
+      ];
+      ensure(25);
+      const cardWidth = (usable - 6) / 3;
+      cards.forEach(([label, value], index) => {
+        const x = margin + index * (cardWidth + 3);
+        pdf.setFillColor(index === 2 ? '#CFFAFE' : '#F1F5F9');
+        pdf.roundedRect(x, y, cardWidth, 21, 2, 2, 'F');
+        pdf.setTextColor(16, 48, 71);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(10);
+        pdf.text(label, x + cardWidth / 2, y + 7, { align: 'center' });
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(15);
+        pdf.text(value, x + cardWidth / 2, y + 16, { align: 'center' });
+      });
+      y += 27;
+      const tableHeader = (): void => {
+        section('DETALHAMENTO DOS REGISTROS');
+        pdf.setFillColor(226, 232, 240);
+        pdf.rect(margin, y, usable, 8, 'F');
+        pdf.setTextColor(16, 48, 71);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(9);
+        ['Data', 'Entrada', 'Saída', 'Duração'].forEach((label, index) =>
+          pdf.text(label, margin + 3 + index * usable / 4, y + 5.5));
+        y += 8;
+      };
+      ensure(30);
+      tableHeader();
+      const records = this.uniqueEventRecords();
+      const allSynced = records.every(record => this.syncStatusLabel(record).endsWith('Sincronizado'));
       let missing = 0;
+      let rowIndex = 0;
       for (const interval of this.reportIntervals()) {
-        line(`Data: ${this.vm.formatDate(interval.date)} | Duração: ${this.formatDuration(interval.durationMs)}`, true);
+        if (y + 15 > bottom) { pdf.addPage(); header(); tableHeader(); }
+        const eventText = (record: TimeRecord | null, fallback: string): string =>
+          record ? this.vm.formatTime(record.occurredAt) : fallback;
+        const nextDay = interval.entry && interval.exit &&
+          this.vm.formatDate(interval.entry.occurredAt) !== this.vm.formatDate(interval.exit.occurredAt);
+        pdf.setFillColor(rowIndex++ % 2 === 0 ? '#F1F5F9' : '#FFFFFF');
+        pdf.rect(margin, y, usable, 8, 'F');
+        pdf.setTextColor(16, 48, 71);
+        pdf.setFontSize(9);
+        const cells = [this.vm.formatDate(interval.date), eventText(interval.entry, '—'),
+          eventText(interval.exit, 'Em aberto') + (nextDay ? '*' : ''), this.formatDuration(interval.durationMs)];
+        cells.forEach((value, index) => {
+          pdf.setFont('helvetica', index === 3 ? 'bold' : 'normal');
+          pdf.text(value, margin + 3 + index * usable / 4, y + 5.5);
+        });
+        y += 8;
+        if (nextDay && interval.exit) line(`* Saída em ${this.vm.formatDate(interval.exit.occurredAt)}`);
         for (const [label, record] of [['Entrada', interval.entry], ['Saída', interval.exit]] as const) {
-          if (!record) { line(`${label}: ${label === 'Saída' ? 'Em aberto' : '—'}`); continue; }
-          line(`${label}: ${this.vm.formatDate(record.occurredAt)} às ${this.vm.formatTime(record.occurredAt)} | ${this.syncStatusLabel(record)}`);
+          if (!record) continue;
+          if (!allSynced || this.syncStatusLabel(record) !== 'Sincronizado') line(`${label}: ${this.syncStatusLabel(record)}`);
           if (record.reason) line(`Justificativa ${label.toLowerCase()}: ${record.reason}`);
           if (withPhotos) {
             const operation = operations.get(String(record.id));
@@ -177,7 +267,8 @@ export class ReportsComponent implements OnDestroy {
                 context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
                 const imageHeight = Math.min(55, 80 * canvas.height / canvas.width);
                 const imageWidth = imageHeight * canvas.width / canvas.height;
-                if (y + imageHeight > bottom) { pdf.addPage(); y = 16; }
+                ensure(imageHeight + 10);
+                line(`Fotografia: ${label} — ${this.vm.formatDate(record.occurredAt)} às ${this.vm.formatTime(record.occurredAt)}`);
                 pdf.addImage(canvas.toDataURL('image/jpeg', 0.82), 'JPEG', 14, y, imageWidth, imageHeight);
                 y += imageHeight + 5;
               } finally { bitmap.close(); }
@@ -187,9 +278,32 @@ export class ReportsComponent implements OnDestroy {
             }
           }
         }
-        y += 3;
+        if (withPhotos) y += 3;
       }
+      y += 4;
+      section('TOTAL DO PERÍODO');
+      line(this.vm.reportHours(), true);
+      if (allSynced) line('Todos os registros sincronizados.');
       if (this.intervalTotalDiffers()) line('A soma das durações individuais diverge do total geral calculado pelo aplicativo. O total geral mantém o cálculo original do sistema.');
+      ensure(30);
+      y += 15;
+      pdf.setDrawColor(148, 163, 184);
+      pdf.line(width / 2 - 42, y, width / 2 + 42, y);
+      pdf.setTextColor(30, 41, 59);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(10);
+      pdf.text('Assinatura do profissional', width / 2, y + 5, { align: 'center' });
+      const pages = pdf.getNumberOfPages();
+      for (let page = 1; page <= pages; page++) {
+        pdf.setPage(page);
+        pdf.setFillColor(16, 48, 71);
+        pdf.rect(0, height - 12, width, 12, 'F');
+        pdf.setTextColor(255, 255, 255);
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8);
+        pdf.text(`Gerado em: ${this.generatedAt}`, margin, height - 5);
+        pdf.text(`Página ${page} de ${pages}`, width - margin, height - 5, { align: 'right' });
+      }
       if (month !== this.vm.selectedMonth() || year !== this.vm.selectedYear()) return;
       const file = new File([pdf.output('blob')], `meu-plantao-${year}-${String(month + 1).padStart(2, '0')}.pdf`, { type: 'application/pdf' });
       this.preparedPdf.set(file);
