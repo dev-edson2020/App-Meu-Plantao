@@ -102,6 +102,17 @@ export class AppState implements OnDestroy {
   readonly workplaceValue = signal('Irmandade Santa Casa de Angatuba');
   readonly selectedMonth = signal(this.now.getMonth());
   readonly selectedYear = signal(this.now.getFullYear());
+  private historyPeriodInitialized = false;
+
+  private initializeHistoryPeriod(): void {
+    if (this.historyPeriodInitialized || !this.records().length) return;
+    this.historyPeriodInitialized = true;
+    if (this.visibleRecords().length) return;
+    const latest = this.records().reduce((a, b) => a.occurredAt > b.occurredAt ? a : b);
+    const period = saoPauloMonth(latest.occurredAt);
+    this.selectedMonth.set(period.month);
+    this.selectedYear.set(period.year);
+  }
 
   readonly crtrDisplay = computed(
     () =>
@@ -197,6 +208,7 @@ export class AppState implements OnDestroy {
         this.activePlantao.set(null);
         this.activeAtendimento.set(null);
         this.records.set([]);
+        this.historyPeriodInitialized = false;
         this.recordsError.set(false);
       }
     });
@@ -360,6 +372,7 @@ export class AppState implements OnDestroy {
   }
 
   changeMonth(offset: number): void {
+    this.historyPeriodInitialized = true;
     const next = new Date(this.selectedYear(), this.selectedMonth() + offset, 1);
     this.selectedMonth.set(next.getMonth());
     this.selectedYear.set(next.getFullYear());
@@ -495,6 +508,7 @@ export class AppState implements OnDestroy {
         return operation.status !== 'synced' && (!operation.remoteAttendanceId || !serverRecords.some(record => String(record.attendanceId) === operation.remoteAttendanceId && record.kind === operation.kind));
       }).map(operation => this.mapOfflineOperation(operation)));
       this.records.set([...serverRecords, ...localRecords].sort((x, y) => y.occurredAt.getTime() - x.occurredAt.getTime()));
+      this.initializeHistoryPeriod();
     } catch (error) {
       console.error('Falha ao carregar registros:', error);
       const userId = this.auth.currentUserId() ?? await this.auth.restoreCurrentUserId().catch(() => null);
@@ -503,6 +517,7 @@ export class AppState implements OnDestroy {
         const localRecords = await Promise.all(operations.filter(operation => !operation.hiddenFromHistory || operation.status !== 'synced').map(operation => this.mapOfflineOperation(operation)));
         if (localRecords.length) {
           this.records.set(localRecords.sort((x, y) => y.occurredAt.getTime() - x.occurredAt.getTime()));
+          this.initializeHistoryPeriod();
           this.recordsError.set(false);
         } else this.recordsError.set(true);
       } catch { this.recordsError.set(true); }
